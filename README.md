@@ -2,7 +2,8 @@
 
 Daily MACD charts and crossover summary for a watchlist of stocks.
 
-**Latest results:** [charts/README.md](charts/README.md)
+**Dashboard:** https://mhle510.github.io/macd-scanner/  
+**Static charts:** [charts/README.md](charts/README.md)
 
 ## Run on GitHub (no computer needed)
 1. Repo **Settings → Secrets and variables → Actions → New repository secret**

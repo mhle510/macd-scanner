@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MACD Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#ffffff;--line:#e3e6eb;--text:#14171c;--muted:#6b7280;
+  --up:#0e9f6e;--down:#e0464e;--up-bg:#e7f6ef;--down-bg:#fdecec;--accent:#3b5bdb;--accent-bg:#edf1ff;
+  --ema1:#f59f00;--ema2:#7048e8;--sig:#f76707;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1014;--panel:#151a21;--line:#252c36;--text:#e6e9ee;--muted:#8b95a3;
+  --up:#2fbf86;--down:#f0626a;--up-bg:#11281f;--down-bg:#2d1518;--accent:#7c93ff;--accent-bg:#1b2140;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);text-decoration:none;font-size:13px;font-weight:500;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.wrap{max-width:1400px;margin:0 auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:22px;font-weight:600}
+.stat span{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
+.tools input{flex:1 1 100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+.chip{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:500 12px Inter,sans-serif;cursor:pointer}
+.chip.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.list{max-height:calc(100vh - 260px);overflow:auto}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:var(--bg)}
+.row.sel{background:var(--accent-bg);box-shadow:inset 3px 0 0 var(--accent)}
+.tk{font-weight:600}
+.tk small{font-weight:400;color:var(--muted);margin-left:6px;font-size:11px}
+.px{text-align:right;font-size:13px}
+.up{color:var(--up)}.down{color:var(--down)}
+.badge{font-size:11px;font-weight:500;padding:3px 8px;border-radius:999px;white-space:nowrap;text-align:center;min-width:74px}
+.badge.up{background:var(--up-bg)}.badge.down{background:var(--down-bg)}
+.detail-head{display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line)}
+.detail-head h2{margin:0;font-size:22px;font-weight:600}
+.kv{display:flex;flex-wrap:wrap;gap:8px}
+.kv div{background:var(--bg);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--muted)}
+.kv div b{color:var(--text);font-weight:500;margin-left:4px}
+.legend{display:flex;gap:14px;padding:8px 16px 0;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+#price{height:380px}#macd{height:200px;border-top:1px solid var(--line)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}
+  .list{max-height:320px}#price{height:300px}#macd{height:170px}
+  .wrap{padding:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>MACD Scanner</h1><div class="sub" id="updated">Loading…</div></div>
+  <div style="display:flex;gap:8px">
+    <a class="btn" href="https://github.com/mhle510/macd-scanner" target="_blank" rel="noopener">Repo</a>
+    <a class="btn primary" href="https://github.com/mhle510/macd-scanner/actions/workflows/macd.yml" target="_blank" rel="noopener">Run new scan</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><b id="s-total">–</b><span>Tickers scanned</span></div>
+    <div class="stat"><b id="s-bull" class="up">–</b><span>MACD above signal</span></div>
+    <div class="stat"><b id="s-bear" class="down">–</b><span>MACD below signal</span></div>
+    <div class="stat"><b id="s-fresh">–</b><span>Crossed in last 5 days</span></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="tools">
+        <input id="q" placeholder="Search ticker…" autocomplete="off">
+        <button class="chip on" data-f="all">All</button>
+        <button class="chip" data-f="bull">Bullish</button>
+        <button class="chip" data-f="bear">Bearish</button>
+        <button class="chip" data-f="fresh">Fresh cross ≤5d</button>
+        <button class="chip" data-f="sort">Sort: newest cross</button>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+
+    <div class="panel">
+      <div class="detail-head">
+        <div><h2 id="d-tk">–</h2><div class="sub" id="d-state"></div></div>
+        <div class="kv" id="d-kv"></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--ema1)"></i>EMA 12</span>
+        <span><i style="background:var(--ema2)"></i>EMA 26</span>
+        <span><i style="background:var(--accent)"></i>MACD</span>
+        <span><i style="background:var(--sig)"></i>Signal</span>
+      </div>
+      <div id="price"></div>
+      <div id="macd"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let DATA = [], filter = "all", sortByCross = true, selected = null, charts = [];
+const $ = id => document.getElementById(id);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+fetch("data.json?" + Date.now()).then(r => r.json()).then(d => {
+  DATA = d.tickers;
+  const dt = new Date(d.updated);
+  $("updated").textContent = "Updated " + dt.toLocaleString([], {dateStyle:"medium", timeStyle:"short"});
+  $("s-total").textContent = DATA.length;
+  $("s-bull").textContent = DATA.filter(t => t.bullish).length;
+  $("s-bear").textContent = DATA.filter(t => !t.bullish).length;
+  $("s-fresh").textContent = DATA.filter(t => t.days_ago !== null && t.days_ago <= 5).length;
+  render();
+  const first = visible()[0];
+  if (first) select(first.ticker);
+}).catch(() => {
+  $("updated").textContent = "No data yet";
+  $("list").innerHTML = '<div class="empty">Run the scan once from the Actions tab, then refresh.</div>';
+});
+
+function visible() {
+  const q = $("q").value.trim().toUpperCase();
+  let rows = DATA.filter(t => t.ticker.includes(q));
+  if (filter === "bull") rows = rows.filter(t => t.bullish);
+  if (filter === "bear") rows = rows.filter(t => !t.bullish);
+  if (filter === "fresh") rows = rows.filter(t => t.days_ago !== null && t.days_ago <= 5);
+  if (sortByCross) rows = [...rows].sort((a, b) => (a.days_ago ?? 999) - (b.days_ago ?? 999));
+  return rows;
+}
+
+function render() {
+  const rows = visible();
+  $("list").innerHTML = rows.length ? rows.map(t => `
+    <div class="row ${t.ticker === selected ? "sel" : ""}" data-t="${t.ticker}">
+      <div><div class="tk">${t.ticker}<small>${t.type}</small></div>
+        <div class="sub">${t.last_cross ? `crossed ${t.days_ago}d ago` : "no cross in window"}</div></div>
+      <div class="px mono">${t.close.toFixed(2)}<div class="${t.change_pct >= 0 ? "up" : "down"}">${t.change_pct >= 0 ? "+" : ""}${t.change_pct.toFixed(2)}%</div></div>
+      <span class="badge ${t.bullish ? "up" : "down"}">${t.bullish ? "Bullish" : "Bearish"}</span>
+    </div>`).join("") : '<div class="empty">No tickers match.</div>';
+  document.querySelectorAll(".row").forEach(r => r.onclick = () => select(r.dataset.t));
+}
+
+function select(tk) {
+  selected = tk;
+  render();
+  const t = DATA.find(x => x.ticker === tk);
+  $("d-tk").textContent = t.ticker;
+  $("d-state").innerHTML = `<span class="${t.bullish ? "up" : "down"}">${t.state}</span>` +
+    (t.last_cross ? ` · last cross ${t.last_cross} (${t.days_ago}d ago)` : "");
+  const kv = [
+    ["Close", t.close.toFixed(2)],
+    ["MACD", t.macd],
+    ["Histogram", `${t.hist} ${t.hist_rising ? "↑" : "↓"}`],
+    ["vs 50-day avg", t.above_ma50 === null ? "n/a" : (t.above_ma50 ? "Above" : "Below")],
+  ];
+  $("d-kv").innerHTML = kv.map(([k, v]) => `<div>${k}<b class="mono">${v}</b></div>`).join("");
+  drawCharts(t);
+}
+
+function drawCharts(t) {
+  charts.forEach(c => c.remove()); charts = [];
+  const s = t.series, n = s.t.length;
+  const base = {
+    layout: {background: {color: "transparent"}, textColor: css("--muted"), fontFamily: "Inter"},
+    grid: {vertLines: {color: css("--line")}, horzLines: {color: css("--line")}},
+    rightPriceScale: {borderColor: css("--line")},
+    timeScale: {borderColor: css("--line")},
+    crosshair: {mode: 0},
+    autoSize: true,
+  };
+  const pc = LightweightCharts.createChart($("price"), base);
+  const mc = LightweightCharts.createChart($("macd"), base);
+  charts = [pc, mc];
+  const up = css("--up"), down = css("--down");
+  const pts = k => s.t.map((d, i) => ({time: d, value: s[k][i]}));
+
+  pc.addCandlestickSeries({upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false})
+    .setData(s.t.map((d, i) => ({time: d, open: s.o[i], high: s.h[i], low: s.l[i], close: s.c[i]})));
+  pc.addLineSeries({color: css("--ema1"), lineWidth: 2, priceLineVisible: false, lastValueVisible: false}).setData(pts("ema_12"));
+  pc.addLineSeries({color: css("--ema2"), lineWidth: 2, priceLineVisible: false, lastValueVisible: false}).setData(pts("ema_26"));
+
+  mc.addHistogramSeries({priceLineVisible: false, lastValueVisible: false})
+    .setData(s.t.map((d, i) => ({time: d, value: s.hist[i], color: (s.hist[i] >= 0 ? up : down) + "88"})));
+  const ml = mc.addLineSeries({color: css("--accent"), lineWidth: 2, priceLineVisible: false});
+  ml.setData(pts("macd"));
+  mc.addLineSeries({color: css("--sig"), lineWidth: 2, priceLineVisible: false}).setData(pts("signal"));
+
+  if (t.last_cross) {
+    ml.setMarkers([{time: t.last_cross, position: t.bullish ? "belowBar" : "aboveBar",
+      color: t.bullish ? up : down, shape: t.bullish ? "arrowUp" : "arrowDown", text: "cross"}]);
+  }
+
+  const range = {from: Math.max(0, n - 90), to: n - 1};
+  pc.timeScale().setVisibleLogicalRange(range);
+  mc.timeScale().setVisibleLogicalRange(range);
+  let syncing = false;
+  const link = (a, b) => a.timeScale().subscribeVisibleLogicalRangeChange(r => {
+    if (syncing || !r) return; syncing = true; b.timeScale().setVisibleLogicalRange(r); syncing = false;
+  });
+  link(pc, mc); link(mc, pc);
+}
+
+$("q").oninput = render;
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  if (c.dataset.f === "sort") { sortByCross = !sortByCross; c.classList.toggle("on", sortByCross); render(); return; }
+  filter = c.dataset.f;
+  document.querySelectorAll(".chip:not([data-f=sort])").forEach(x => x.classList.toggle("on", x === c));
+  render();
+});
+document.querySelector('[data-f="sort"]').classList.add("on");
+</script>
+</body>
+</html>
