@@ -57,6 +57,34 @@ h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
 .zoombar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
 .zoombar .sep{flex:1}.zoombar .hint{color:var(--muted);font-size:12px}
 .empty{padding:40px;text-align:center;color:var(--muted)}
+.dctl{display:flex;gap:10px;align-items:center;width:100%;justify-content:flex-end}
+.sw{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw span{width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:background .15s}
+.sw span::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+span{background:var(--accent)}.sw input:checked+span::after{transform:translateX(14px)}
+.sw input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.modal{position:fixed;inset:0;background:rgba(10,12,16,.55);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}
+.modal.open{display:flex}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:100%;max-width:760px}
+.mhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:18px 20px;border-bottom:1px solid var(--line)}
+.mhead h3{margin:0;font-size:20px;font-weight:600}
+.x{background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1}
+.msec{padding:16px 20px;border-bottom:1px solid var(--line)}
+.msec:last-child{border-bottom:none}
+.msec h4{margin:0 0 10px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fact{background:var(--bg);border-radius:10px;padding:10px 12px}
+.fact span{display:block;font-size:11px;color:var(--muted)}
+.fact b{font-weight:500;font-size:15px}
+.desc{color:var(--text);line-height:1.6;margin:0}
+.tag{display:inline-block;font-size:11px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--accent-bg);color:var(--accent);margin-left:6px;vertical-align:middle}
+table.dv{width:100%;border-collapse:collapse;font-size:13px}
+table.dv th{text-align:left;font-weight:500;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+table.dv td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.rng{position:relative;height:6px;border-radius:3px;background:var(--line);margin:10px 0 4px}
+.rng i{position:absolute;top:-4px;width:3px;height:14px;border-radius:2px;background:var(--text)}
+@media (max-width:600px){.facts{grid-template-columns:repeat(2,1fr)}.modal{padding:12px}}
 @media (max-width:900px){
   .grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}
   .list{max-height:320px}#price,#macd{height:240px}
@@ -98,6 +126,10 @@ h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
       <div class="detail-head">
         <div><h2 id="d-tk">–</h2><div class="sub" id="d-state"></div></div>
         <div class="kv" id="d-kv"></div>
+        <div class="dctl">
+          <label class="sw"><input type="checkbox" id="showdet"><span></span>Show details on click</label>
+          <button class="btn" id="opendet">Details</button>
+        </div>
       </div>
       <div class="zoombar">
         <button class="chip" data-r="5">7D</button>
@@ -128,11 +160,23 @@ h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
   </div>
 </div>
 
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="mcard" id="mcard"></div>
+</div>
+
 <script>
 let nBars = 0, rangeDays = 63;
+let DETAILS = {};
 let DATA = [], filter = "all", sortByCross = true, selected = null, charts = [];
 const $ = id => document.getElementById(id);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+fetch("details.json?" + Date.now()).then(r => r.ok ? r.json() : {}).then(d => DETAILS = d || {}).catch(() => {});
+try { $("showdet").checked = localStorage.getItem("showdet") === "1"; } catch (e) {}
+$("showdet").onchange = e => { try { localStorage.setItem("showdet", e.target.checked ? "1" : "0"); } catch (err) {} };
+$("opendet").onclick = () => selected && openDetails(selected);
+$("modal").onclick = e => { if (e.target.id === "modal") closeDetails(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDetails(); });
 
 fetch("data.json?" + Date.now()).then(r => r.json()).then(d => {
   DATA = d.tickers;
@@ -169,7 +213,7 @@ function render() {
       <div class="px mono">${t.close.toFixed(2)}<div class="${t.change_pct >= 0 ? "up" : "down"}">${t.change_pct >= 0 ? "+" : ""}${t.change_pct.toFixed(2)}%</div></div>
       <span class="badge ${t.bullish ? "up" : "down"}">${t.bullish ? "Bullish" : "Bearish"}</span>
     </div>`).join("") : '<div class="empty">No tickers match.</div>';
-  document.querySelectorAll(".row").forEach(r => r.onclick = () => select(r.dataset.t));
+  document.querySelectorAll(".row").forEach(r => r.onclick = () => { select(r.dataset.t); if ($("showdet").checked) openDetails(r.dataset.t); });
 }
 
 function select(tk) {
@@ -230,6 +274,93 @@ function drawCharts(t) {
   });
   link(pc, mc); link(mc, pc);
 }
+
+const EXCH = {XNYS: "NYSE", XNAS: "Nasdaq", ARCX: "NYSE Arca", BATS: "Cboe BZX", XASE: "NYSE American"};
+const KIND = {CS: "Common stock", ETF: "ETF", ETN: "ETN", ADRC: "ADR", PFD: "Preferred", FUND: "Fund"};
+const FREQ = {12: "Monthly", 4: "Quarterly", 2: "Semi-annual", 1: "Annual", 52: "Weekly", 24: "Twice monthly", 0: "One-time / irregular"};
+const esc = x => String(x ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (v, d = 2) => v == null || !isFinite(v) ? "–" : `<span class="${v >= 0 ? "up" : "down"}">${v >= 0 ? "+" : ""}${v.toFixed(d)}%</span>`;
+const money = v => v == null ? "–" : v >= 1e12 ? `$${(v/1e12).toFixed(2)}T` : v >= 1e9 ? `$${(v/1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v/1e6).toFixed(0)}M` : `$${v.toLocaleString()}`;
+const fmtDate = d => d ? new Date(d + "T12:00:00").toLocaleDateString([], {year: "numeric", month: "short", day: "numeric"}) : "–";
+
+function openDetails(tk) {
+  const t = DATA.find(x => x.ticker === tk); if (!t) return;
+  const d = DETAILS[tk] || {}, s = t.series, c = s.c, n = c.length, last = c[n - 1];
+  const ret = k => n > k ? (last / c[n - 1 - k] - 1) * 100 : null;
+  const yr = new Date().getFullYear() + "-01-01", yi = s.t.findIndex(x => x >= yr);
+  const ytd = yi > 0 ? (last / c[yi - 1] - 1) * 100 : null;
+  const hi = Math.max(...s.h), lo = Math.min(...s.l);
+  const rets = c.slice(1).map((v, i) => Math.log(v / c[i]));
+  const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+  const vol = Math.sqrt(rets.reduce((a, b) => a + (b - mean) ** 2, 0) / (rets.length - 1) * 252) * 100;
+  let peak = c[0], mdd = 0; c.forEach(v => { peak = Math.max(peak, v); mdd = Math.min(mdd, v / peak - 1); });
+  const years = d.list_date ? ((Date.now() - new Date(d.list_date)) / 3.156e10) : null;
+  const kind = KIND[d.asset_type] || t.type;
+
+  let divHtml = '<p class="desc" style="color:var(--muted)">Dividend data not loaded yet. It appears after the next scan.</p>';
+  if (Array.isArray(d.dividends)) {
+    const dv = d.dividends.filter(x => x.amount != null && x.type !== "SC");
+    if (!dv.length) divHtml = '<p class="desc" style="color:var(--muted)">No dividends — this one does not pay a dividend.</p>';
+    else {
+      const f = dv[0].freq, cut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+      const ttm = dv.filter(x => x.ex >= cut).reduce((a, b) => a + b.amount, 0);
+      const fwd = f > 0 ? dv[0].amount * f : null;
+      divHtml = `<div class="facts" style="margin-bottom:12px">
+        <div class="fact"><span>Pays</span><b>${FREQ[f] ?? "–"}</b></div>
+        <div class="fact"><span>Latest payment</span><b class="mono">$${dv[0].amount.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")}</b></div>
+        <div class="fact"><span>Forward yield</span><b class="mono">${fwd ? (fwd / last * 100).toFixed(2) + "%" : "–"}</b></div>
+        <div class="fact"><span>Last 12 months paid</span><b class="mono">$${ttm.toFixed(2)}</b></div>
+        <div class="fact"><span>Trailing yield</span><b class="mono">${(ttm / last * 100).toFixed(2)}%</b></div>
+        <div class="fact"><span>Latest ex-date / pay date</span><b>${fmtDate(dv[0].ex)} / ${fmtDate(dv[0].pay)}</b></div>
+      </div>
+      <table class="dv"><thead><tr><th>Ex-dividend</th><th>Pay date</th><th style="text-align:right">Amount</th></tr></thead><tbody>
+      ${dv.slice(0, 8).map(x => `<tr><td>${fmtDate(x.ex)}</td><td>${fmtDate(x.pay)}</td><td class="mono" style="text-align:right">$${x.amount.toFixed(4)}</td></tr>`).join("")}
+      </tbody></table>
+      <p class="sub" style="margin:8px 0 0">Forward yield = latest payment × payments per year ÷ current price. To get a dividend you must own the shares before the ex-dividend date.</p>`;
+    }
+  }
+
+  const pos = hi > lo ? (last - lo) / (hi - lo) * 100 : 50;
+  $("mcard").innerHTML = `
+    <div class="mhead">
+      <div><h3 id="m-title">${esc(d.name || t.ticker)} <span class="tag">${esc(t.ticker)}</span></h3>
+        <div class="sub">${esc(kind)}${d.exchange ? " · " + esc(EXCH[d.exchange] || d.exchange) : ""}${d.industry ? " · " + esc(d.industry) : ""}</div></div>
+      <button class="x" aria-label="Close" onclick="closeDetails()">×</button>
+    </div>
+    <div class="msec"><h4>Overview</h4>
+      <div class="facts">
+        <div class="fact"><span>Trading since</span><b>${d.list_date ? fmtDate(d.list_date) : "–"}</b>${years ? `<span>${years.toFixed(1)} years ago</span>` : ""}</div>
+        <div class="fact"><span>${t.type === "ETF" ? "Fund size" : "Market cap"}</span><b class="mono">${money(d.market_cap)}</b></div>
+        <div class="fact"><span>${t.type === "ETF" ? "Headquarters" : "Employees"}</span><b>${t.type === "ETF" ? esc(d.hq || "–") : (d.employees ? d.employees.toLocaleString() : "–")}</b></div>
+      </div>
+      ${d.description ? `<p class="desc" style="margin-top:12px">${esc(d.description)}</p>` : ""}
+      ${d.homepage ? `<p style="margin:10px 0 0"><a href="${esc(d.homepage)}" target="_blank" rel="noopener" style="color:var(--accent)">${esc(d.homepage.replace(/^https?:\/\//, ""))} ↗</a></p>` : ""}
+    </div>
+    <div class="msec"><h4>Dividends</h4>${divHtml}</div>
+    <div class="msec"><h4>Performance</h4>
+      <div class="facts">
+        <div class="fact"><span>1 week</span><b class="mono">${pct(ret(5))}</b></div>
+        <div class="fact"><span>1 month</span><b class="mono">${pct(ret(21))}</b></div>
+        <div class="fact"><span>3 months</span><b class="mono">${pct(ret(63))}</b></div>
+        <div class="fact"><span>Year to date</span><b class="mono">${pct(ytd)}</b></div>
+        <div class="fact"><span>~1 year</span><b class="mono">${pct((last / c[0] - 1) * 100)}</b></div>
+        <div class="fact"><span>Volatility (annual)</span><b class="mono">${vol.toFixed(1)}%</b></div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="sub">52-week range · now ${((last / hi - 1) * 100).toFixed(1)}% from high · biggest drop ${(mdd * 100).toFixed(1)}%</div>
+        <div class="rng"><i style="left:calc(${pos.toFixed(1)}% - 1px)"></i></div>
+        <div class="sub mono" style="display:flex;justify-content:space-between"><span>${lo.toFixed(2)}</span><span>${last.toFixed(2)}</span><span>${hi.toFixed(2)}</span></div>
+      </div>
+    </div>
+    <div class="msec"><h4>MACD signal</h4>
+      <p class="desc"><span class="${t.bullish ? "up" : "down"}">${esc(t.state)}</span>${t.last_cross ? ` — crossed on ${fmtDate(t.last_cross)} (${t.days_ago} trading days ago)` : ""}.
+      Histogram is ${t.hist_rising ? "rising (momentum improving)" : "falling (momentum fading)"}; price is ${t.above_ma50 == null ? "n/a vs" : t.above_ma50 ? "above" : "below"} its 50-day average.</p>
+      ${d.fetched ? `<p class="sub" style="margin:10px 0 0">Company and dividend info from Polygon, updated ${fmtDate(d.fetched)}. Not financial advice.</p>` : ""}
+    </div>`;
+  $("modal").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function closeDetails() { $("modal").classList.remove("open"); document.body.style.overflow = ""; }
 
 function setRange(days) {
   if (!charts.length) return;

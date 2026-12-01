@@ -13,6 +13,7 @@ import argparse
 from time import sleep
 from datetime import datetime, timedelta, timezone
 
+import time
 import requests
 import pandas as pd
 import matplotlib
@@ -23,7 +24,10 @@ POLYGON_KEY = os.environ.get("POLYGON_API_KEY")
 OUT_DIR = "charts"
 DOCS_DIR = "docs"                       # GitHub Pages serves this folder
 DATA_FILE = os.path.join(DOCS_DIR, "data.json")
-SLEEP_SECONDS = 15                      # Polygon free tier: 5 calls/minute
+DETAILS_FILE = os.path.join(DOCS_DIR, "details.json")
+CALL_GAP = 12.5                         # Polygon free tier: 5 calls/minute
+DETAILS_MAX_AGE_DAYS = 14               # refresh company/dividend info every 2 weeks
+DETAILS_REFRESH_PER_RUN = 8             # stale refreshes per run (missing ones always fetched)
 WINDOW = 250                            # trading days shown in the dashboard
 
 TICKERS = [
@@ -31,8 +35,25 @@ TICKERS = [
     "NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "AVGO", "META", "TSLA",
     "BRK.B", "WMT", "LLY", "JPM", "XOM", "V", "JNJ", "MA", "MU", "COST",
     "ORCL", "PLTR", "NFLX", "UNH", "HD", "CVX", "COP", "PG", "EQIX",
+    "JEPI", "GLD", "SPYD", "AEM", "COPX", "RGLD", "ONON", "SLV", "BTG",
+    "O", "VCIT", "OILK",
 ]
-ETFS = {"VOO", "SPY", "SPYG"}
+ETFS = {"VOO", "SPY", "SPYG", "JEPI", "GLD", "SPYD", "COPX", "SLV", "VCIT", "OILK"}
+
+_last_call = 0.0
+
+
+def api_get(url: str, params: dict | None = None) -> dict:
+    """GET a Polygon endpoint, spacing calls to respect the free-tier rate limit."""
+    global _last_call
+    wait = CALL_GAP - (time.time() - _last_call)
+    if wait > 0:
+        sleep(wait)
+    _last_call = time.time()
+    resp = requests.get(url, params={**(params or {}), "apiKey": POLYGON_KEY}, timeout=30)
+    if resp.status_code != 200:
+        raise RuntimeError(f"{url.split('?')[0]}: {resp.status_code} {resp.text[:200]}")
+    return resp.json()
 
 
 def get_data(ticker: str) -> pd.DataFrame:
@@ -40,14 +61,11 @@ def get_data(ticker: str) -> pd.DataFrame:
     print(f"Working on ticker: {ticker}")
     today = datetime.now().date()
     start = (today - timedelta(days=365)).isoformat()
-    resp = requests.get(
+    js = api_get(
         f"https://api.polygon.io/v2/aggs/ticker/{ticker}/range/1/day/{start}/{today.isoformat()}",
-        params={"adjusted": "true", "apiKey": POLYGON_KEY, "limit": 1000},
-        timeout=30,
+        {"adjusted": "true", "limit": 1000},
     )
-    if resp.status_code != 200:
-        raise RuntimeError(f"{ticker}: {resp.text}")
-    df = pd.DataFrame(resp.json()["results"])
+    df = pd.DataFrame(js["results"])
     df["t"] = pd.to_datetime(df["t"], unit="ms").dt.normalize()
     return df
 
@@ -174,6 +192,65 @@ def write_dashboard_data(results: list[dict], merge: bool):
         json.dump(payload, f, separators=(",", ":"))
 
 
+def fetch_details(ticker: str) -> dict:
+    """Company/fund profile and dividend history from Polygon reference data."""
+    print(f"  fetching details for {ticker}")
+    info = {}
+    try:
+        r = api_get(f"https://api.polygon.io/v3/reference/tickers/{ticker}").get("results", {})
+        addr = r.get("address") or {}
+        info = {
+            "name": r.get("name"),
+            "description": r.get("description"),
+            "list_date": r.get("list_date"),
+            "market_cap": r.get("market_cap"),
+            "employees": r.get("total_employees"),
+            "industry": r.get("sic_description"),
+            "homepage": r.get("homepage_url"),
+            "exchange": r.get("primary_exchange"),
+            "asset_type": r.get("type"),
+            "hq": ", ".join(x for x in [addr.get("city"), addr.get("state")] if x) or None,
+        }
+    except Exception as e:
+        print(f"    profile skipped: {e}")
+    try:
+        d = api_get("https://api.polygon.io/v3/reference/dividends",
+                    {"ticker": ticker, "limit": 24, "order": "desc", "sort": "ex_dividend_date"})
+        info["dividends"] = [
+            {"ex": x.get("ex_dividend_date"), "pay": x.get("pay_date"),
+             "amount": x.get("cash_amount"), "freq": x.get("frequency"), "type": x.get("dividend_type")}
+            for x in d.get("results", [])
+        ]
+    except Exception as e:
+        print(f"    dividends skipped: {e}")
+        info["dividends"] = None
+    info["fetched"] = datetime.now().date().isoformat()
+    return info
+
+
+def update_details(tickers: list[str]):
+    """Keep docs/details.json filled: always fetch missing tickers, refresh a few stale ones."""
+    details = {}
+    if os.path.exists(DETAILS_FILE):
+        with open(DETAILS_FILE) as f:
+            details = json.load(f)
+    today = datetime.now().date()
+
+    def age(t):
+        try:
+            return (today - datetime.fromisoformat(details[t]["fetched"]).date()).days
+        except Exception:
+            return 10**6
+
+    missing = [t for t in tickers if t not in details]
+    stale = sorted([t for t in tickers if t in details and age(t) > DETAILS_MAX_AGE_DAYS],
+                   key=age, reverse=True)[:DETAILS_REFRESH_PER_RUN]
+    for t in missing + stale:
+        details[t] = fetch_details(t)
+        with open(DETAILS_FILE, "w") as f:      # save as we go
+            json.dump(details, f, separators=(",", ":"))
+
+
 def main():
     parser = argparse.ArgumentParser(description="MACD scanner")
     parser.add_argument("-t", "--ticker", help="single ticker (default: all)")
@@ -193,12 +270,11 @@ def main():
             print(f"  {r['state']}, last cross {r['last_cross']}")
         except Exception as e:
             print(f"  skipped: {e}")
-        if n < len(tickers) - 1:
-            sleep(SLEEP_SECONDS)
 
     if not args.ticker:
         write_report(results)
     write_dashboard_data(results, merge=bool(args.ticker))
+    update_details(tickers)
     print(f"\nDone. Charts in {OUT_DIR}/, dashboard data in {DATA_FILE}")
 
 
