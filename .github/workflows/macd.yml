@@ -39,8 +39,8 @@ jobs:
 
       - name: Commit charts
         run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
+          git config user.name "Manh-Hung Le"
+          git config user.email "55498716+mhle510@users.noreply.github.com"
           git add charts docs
           git commit -m "MACD scan $(date -u +%Y-%m-%d)" || echo "No changes"
           git push
