@@ -24,7 +24,7 @@ OUT_DIR = "charts"
 DOCS_DIR = "docs"                       # GitHub Pages serves this folder
 DATA_FILE = os.path.join(DOCS_DIR, "data.json")
 SLEEP_SECONDS = 15                      # Polygon free tier: 5 calls/minute
-WINDOW = 120                            # trading days shown in the dashboard
+WINDOW = 250                            # trading days shown in the dashboard
 
 TICKERS = [
     "VOO", "SPY", "SPYG",

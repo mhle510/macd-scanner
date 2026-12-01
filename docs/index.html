@@ -53,11 +53,13 @@ h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
 .kv div b{color:var(--text);font-weight:500;margin-left:4px}
 .legend{display:flex;gap:14px;padding:8px 16px 0;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
-#price{height:380px}#macd{height:200px;border-top:1px solid var(--line)}
+#price,#macd{height:300px}.pane+.pane{border-top:1px solid var(--line)}
+.zoombar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+.zoombar .sep{flex:1}.zoombar .hint{color:var(--muted);font-size:12px}
 .empty{padding:40px;text-align:center;color:var(--muted)}
 @media (max-width:900px){
   .grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}
-  .list{max-height:320px}#price{height:300px}#macd{height:170px}
+  .list{max-height:320px}#price,#macd{height:240px}
   .wrap{padding:16px}
 }
 </style>
@@ -97,19 +99,35 @@ h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
         <div><h2 id="d-tk">–</h2><div class="sub" id="d-state"></div></div>
         <div class="kv" id="d-kv"></div>
       </div>
-      <div class="legend">
-        <span><i style="background:var(--ema1)"></i>EMA 12</span>
-        <span><i style="background:var(--ema2)"></i>EMA 26</span>
-        <span><i style="background:var(--macd)"></i>MACD</span>
-        <span><i style="background:var(--sig)"></i>Base Line</span>
+      <div class="zoombar">
+        <button class="chip" data-r="21">1M</button>
+        <button class="chip on" data-r="63">3M</button>
+        <button class="chip" data-r="126">6M</button>
+        <button class="chip" data-r="0">All</button>
+        <span class="sep"></span>
+        <span class="hint">Scroll or pinch to zoom, drag to pan</span>
+        <button class="chip" id="zin" aria-label="Zoom in">＋</button>
+        <button class="chip" id="zout" aria-label="Zoom out">－</button>
       </div>
-      <div id="price"></div>
-      <div id="macd"></div>
+      <div class="pane">
+        <div class="legend"><b style="color:var(--text);font-weight:500">Price</b>
+          <span><i style="background:var(--ema1)"></i>EMA 12</span>
+          <span><i style="background:var(--ema2)"></i>EMA 26</span></div>
+        <div id="price"></div>
+      </div>
+      <div class="pane">
+        <div class="legend"><b style="color:var(--text);font-weight:500">MACD</b>
+          <span><i style="background:var(--macd)"></i>MACD</span>
+          <span><i style="background:var(--sig)"></i>Base Line</span>
+          <span><i style="background:var(--up);height:8px;width:6px;opacity:.6"></i>Histogram</span></div>
+        <div id="macd"></div>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
+let nBars = 0, rangeDays = 63;
 let DATA = [], filter = "all", sortByCross = true, selected = null, charts = [];
 const $ = id => document.getElementById(id);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -202,9 +220,8 @@ function drawCharts(t) {
       color: t.bullish ? up : down, shape: t.bullish ? "arrowUp" : "arrowDown", text: "cross"}]);
   }
 
-  const range = {from: Math.max(0, n - 90), to: n - 1};
-  pc.timeScale().setVisibleLogicalRange(range);
-  mc.timeScale().setVisibleLogicalRange(range);
+  nBars = n;
+  setRange(rangeDays);
   let syncing = false;
   const link = (a, b) => a.timeScale().subscribeVisibleLogicalRangeChange(r => {
     if (syncing || !r) return; syncing = true; b.timeScale().setVisibleLogicalRange(r); syncing = false;
@@ -212,11 +229,30 @@ function drawCharts(t) {
   link(pc, mc); link(mc, pc);
 }
 
+function setRange(days) {
+  if (!charts.length) return;
+  const from = days ? Math.max(0, nBars - days) : 0;
+  charts.forEach(c => c.timeScale().setVisibleLogicalRange({from, to: nBars - 1 + 2}));
+}
+function zoom(factor) {
+  if (!charts.length) return;
+  const r = charts[0].timeScale().getVisibleLogicalRange(); if (!r) return;
+  const width = Math.max(10, Math.min(nBars + 5, (r.to - r.from) * factor));
+  charts.forEach(c => c.timeScale().setVisibleLogicalRange({from: r.to - width, to: r.to}));
+  document.querySelectorAll("[data-r]").forEach(x => x.classList.remove("on"));
+}
+document.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
+  rangeDays = +b.dataset.r; setRange(rangeDays);
+  document.querySelectorAll("[data-r]").forEach(x => x.classList.toggle("on", x === b));
+});
+$("zin").onclick = () => zoom(0.7);
+$("zout").onclick = () => zoom(1.4);
+
 $("q").oninput = render;
-document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+document.querySelectorAll(".tools .chip").forEach(c => c.onclick = () => {
   if (c.dataset.f === "sort") { sortByCross = !sortByCross; c.classList.toggle("on", sortByCross); render(); return; }
   filter = c.dataset.f;
-  document.querySelectorAll(".chip:not([data-f=sort])").forEach(x => x.classList.toggle("on", x === c));
+  document.querySelectorAll(".tools .chip:not([data-f=sort])").forEach(x => x.classList.toggle("on", x === c));
   render();
 });
 document.querySelector('[data-f="sort"]').classList.add("on");
