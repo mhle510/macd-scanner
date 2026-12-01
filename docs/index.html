@@ -100,6 +100,8 @@ h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
         <div class="kv" id="d-kv"></div>
       </div>
       <div class="zoombar">
+        <button class="chip" data-r="5">7D</button>
+        <button class="chip" data-r="10">2W</button>
         <button class="chip" data-r="21">1M</button>
         <button class="chip on" data-r="63">3M</button>
         <button class="chip" data-r="126">6M</button>
@@ -237,7 +239,7 @@ function setRange(days) {
 function zoom(factor) {
   if (!charts.length) return;
   const r = charts[0].timeScale().getVisibleLogicalRange(); if (!r) return;
-  const width = Math.max(10, Math.min(nBars + 5, (r.to - r.from) * factor));
+  const width = Math.max(4, Math.min(nBars + 5, (r.to - r.from) * factor));
   charts.forEach(c => c.timeScale().setVisibleLogicalRange({from: r.to - width, to: r.to}));
   document.querySelectorAll("[data-r]").forEach(x => x.classList.remove("on"));
 }
