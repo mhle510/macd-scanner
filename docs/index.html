@@ -11,11 +11,11 @@
 :root{
   --bg:#f6f7f9;--panel:#ffffff;--line:#e3e6eb;--text:#14171c;--muted:#6b7280;
   --up:#0e9f6e;--down:#e0464e;--up-bg:#e7f6ef;--down-bg:#fdecec;--accent:#3b5bdb;--accent-bg:#edf1ff;
-  --ema1:#f59f00;--ema2:#7048e8;--sig:#f76707;
+  --ema1:#f59f00;--ema2:#7048e8;--sig:#000000;--macd:#e03131;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0d1014;--panel:#151a21;--line:#252c36;--text:#e6e9ee;--muted:#8b95a3;
-  --up:#2fbf86;--down:#f0626a;--up-bg:#11281f;--down-bg:#2d1518;--accent:#7c93ff;--accent-bg:#1b2140;
+  --up:#2fbf86;--down:#f0626a;--sig:#f1f3f5;--macd:#ff6b6b;--up-bg:#11281f;--down-bg:#2d1518;--accent:#7c93ff;--accent-bg:#1b2140;
 }}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}
@@ -74,8 +74,8 @@ h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
 <div class="wrap">
   <div class="stats">
     <div class="stat"><b id="s-total">–</b><span>Tickers scanned</span></div>
-    <div class="stat"><b id="s-bull" class="up">–</b><span>MACD above signal</span></div>
-    <div class="stat"><b id="s-bear" class="down">–</b><span>MACD below signal</span></div>
+    <div class="stat"><b id="s-bull" class="up">–</b><span>MACD above base line</span></div>
+    <div class="stat"><b id="s-bear" class="down">–</b><span>MACD below base line</span></div>
     <div class="stat"><b id="s-fresh">–</b><span>Crossed in last 5 days</span></div>
   </div>
 
@@ -100,8 +100,8 @@ h1{font-size:18px;margin:0;font-weight:600;letter-spacing:-.01em}
       <div class="legend">
         <span><i style="background:var(--ema1)"></i>EMA 12</span>
         <span><i style="background:var(--ema2)"></i>EMA 26</span>
-        <span><i style="background:var(--accent)"></i>MACD</span>
-        <span><i style="background:var(--sig)"></i>Signal</span>
+        <span><i style="background:var(--macd)"></i>MACD</span>
+        <span><i style="background:var(--sig)"></i>Base Line</span>
       </div>
       <div id="price"></div>
       <div id="macd"></div>
@@ -193,7 +193,7 @@ function drawCharts(t) {
 
   mc.addHistogramSeries({priceLineVisible: false, lastValueVisible: false})
     .setData(s.t.map((d, i) => ({time: d, value: s.hist[i], color: (s.hist[i] >= 0 ? up : down) + "88"})));
-  const ml = mc.addLineSeries({color: css("--accent"), lineWidth: 2, priceLineVisible: false});
+  const ml = mc.addLineSeries({color: css("--macd"), lineWidth: 2, priceLineVisible: false});
   ml.setData(pts("macd"));
   mc.addLineSeries({color: css("--sig"), lineWidth: 2, priceLineVisible: false}).setData(pts("signal"));
 

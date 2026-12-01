@@ -95,8 +95,8 @@ def plot_png(ticker, df, result):
     ax1.legend()
     ax2.bar(df["t"], df["hist"], color=["g" if h >= 0 else "r" for h in df["hist"]],
             alpha=0.4, width=0.7, label="Histogram")
-    ax2.plot(df["t"], df["macd"], label="MACD")
-    ax2.plot(df["t"], df["signal"], label="Signal")
+    ax2.plot(df["t"], df["macd"], label="MACD", color="red")
+    ax2.plot(df["t"], df["signal"], label="Base Line", color="black")
     ax2.axhline(0, color="gray", linewidth=0.6)
     ax2.grid(True, alpha=0.3)
     ax2.legend()
@@ -122,7 +122,7 @@ def macd_analysis(ticker: str, visualize: bool = True) -> dict:
         "close": round(float(last["c"]), 2),
         "change_pct": round(float((last["c"] / prev["c"] - 1) * 100), 2),
         "bullish": now_above,
-        "state": "MACD > Signal (bullish)" if now_above else "MACD < Signal (bearish)",
+        "state": "MACD > Base Line (bullish)" if now_above else "MACD < Base Line (bearish)",
         "last_cross": df["t"].iloc[idx].date().isoformat() if idx else None,
         "days_ago": (len(df) - 1 - idx) if idx else None,
         "macd": round(float(last["macd"]), 3),
