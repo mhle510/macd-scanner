@@ -7,7 +7,7 @@ on:
         description: "Single ticker (leave empty for all)"
         required: false
   schedule:
-    - cron: "30 21 * * 1-5"   # weekdays 21:30 UTC = 4:30pm ET (winter) / 5:30pm ET (summer)
+    - cron: "45 21 * * 1-5"   # weekdays 21:30 UTC = 4:30pm ET (winter) / 5:30pm ET (summer)
 
 permissions:
   contents: write
