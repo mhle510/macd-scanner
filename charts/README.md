@@ -1,4 +1,4 @@
-# MACD scan — 2026-12-03 17:57
+# MACD scan — 2026-12-03 21:20
 
 | Ticker | Close | State | Last cross | Days ago |
 |---|---|---|---|---|
