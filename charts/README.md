@@ -1,49 +1,49 @@
-# MACD scan — 2026-12-28 13:32
+# MACD scan — 2026-12-29 04:08
 
 | Ticker | Close | State | Last cross | Days ago |
 |---|---|---|---|---|
-| AAPL | 345.67 | MACD > Base Line (bullish) | 2026-12-24 | 0 |
-| MA | 685.49 | MACD > Base Line (bullish) | 2026-12-24 | 0 |
-| AEM | 171.45 | MACD > Base Line (bullish) | 2026-12-24 | 0 |
-| OILK | 40.39 | MACD < Base Line (bearish) | 2026-12-24 | 0 |
-| V | 447.41 | MACD > Base Line (bullish) | 2026-12-23 | 1 |
-| BRK.B | 587.84 | MACD > Base Line (bullish) | 2026-12-22 | 2 |
-| JPM | 311.5 | MACD > Base Line (bullish) | 2026-12-22 | 2 |
-| XOM | 160.16 | MACD > Base Line (bullish) | 2026-12-22 | 2 |
-| CVX | 209.73 | MACD > Base Line (bullish) | 2026-12-22 | 2 |
-| COP | 136.24 | MACD > Base Line (bullish) | 2026-12-22 | 2 |
-| MSFT | 466.63 | MACD > Base Line (bullish) | 2026-12-21 | 3 |
-| TSLA | 393.52 | MACD > Base Line (bullish) | 2026-12-21 | 3 |
-| JEPI | 57.06 | MACD > Base Line (bullish) | 2026-12-21 | 3 |
-| VOO | 680.68 | MACD > Base Line (bullish) | 2026-12-18 | 4 |
-| SPY | 740.23 | MACD > Base Line (bullish) | 2026-12-18 | 4 |
-| AMZN | 274.21 | MACD > Base Line (bullish) | 2026-12-18 | 4 |
-| GOOGL | 292.91 | MACD > Base Line (bullish) | 2026-12-18 | 4 |
-| SPYG | 112.87 | MACD > Base Line (bullish) | 2026-12-17 | 5 |
-| NVDA | 141.83 | MACD > Base Line (bullish) | 2026-12-17 | 5 |
-| UNH | 350.35 | MACD > Base Line (bullish) | 2026-12-17 | 5 |
-| VCIT | 78.78 | MACD < Base Line (bearish) | 2026-12-17 | 5 |
-| ORCL | 120.04 | MACD > Base Line (bullish) | 2026-12-15 | 7 |
-| EQIX | 1072.96 | MACD > Base Line (bullish) | 2026-12-15 | 7 |
-| RGLD | 260.06 | MACD < Base Line (bearish) | 2026-12-15 | 7 |
-| AVGO | 398.38 | MACD > Base Line (bullish) | 2026-12-11 | 9 |
-| PG | 176.49 | MACD < Base Line (bearish) | 2026-12-09 | 11 |
-| O | 59.93 | MACD < Base Line (bearish) | 2026-12-08 | 12 |
-| GLD | 332.44 | MACD > Base Line (bullish) | 2026-12-03 | 15 |
-| SLV | 38.3 | MACD > Base Line (bullish) | 2026-12-02 | 16 |
-| HD | 332.4 | MACD < Base Line (bearish) | 2026-12-01 | 17 |
-| COPX | 61.24 | MACD > Base Line (bullish) | 2026-12-01 | 17 |
-| BTG | 4.9 | MACD > Base Line (bullish) | 2026-12-01 | 17 |
-| WMT | 124.71 | MACD < Base Line (bearish) | 2026-11-30 | 18 |
-| MU | 760.19 | MACD > Base Line (bullish) | 2026-11-30 | 18 |
-| META | 736.89 | MACD > Base Line (bullish) | 2026-11-27 | 19 |
-| NFLX | 65.59 | MACD > Base Line (bullish) | 2026-11-27 | 19 |
-| PLTR | 208.16 | MACD > Base Line (bullish) | 2026-11-25 | 20 |
-| COST | 1051.81 | MACD < Base Line (bearish) | 2026-11-23 | 22 |
-| JNJ | 257.76 | MACD < Base Line (bearish) | 2026-11-18 | 25 |
-| LLY | 1349.81 | MACD < Base Line (bearish) | 2026-11-17 | 26 |
-| SPYD | 47.87 | MACD < Base Line (bearish) | 2026-11-17 | 26 |
-| ONON | 28.65 | MACD < Base Line (bearish) | 2026-11-11 | 30 |
+| JNJ | 259.13 | MACD > Base Line (bullish) | 2026-12-28 | 0 |
+| SPYD | 47.98 | MACD > Base Line (bullish) | 2026-12-28 | 0 |
+| ONON | 28.68 | MACD > Base Line (bullish) | 2026-12-28 | 0 |
+| O | 60.1 | MACD > Base Line (bullish) | 2026-12-28 | 0 |
+| AAPL | 343.76 | MACD > Base Line (bullish) | 2026-12-24 | 1 |
+| MA | 682.01 | MACD > Base Line (bullish) | 2026-12-24 | 1 |
+| AEM | 169.89 | MACD > Base Line (bullish) | 2026-12-24 | 1 |
+| OILK | 40.52 | MACD < Base Line (bearish) | 2026-12-24 | 1 |
+| V | 447.08 | MACD > Base Line (bullish) | 2026-12-23 | 2 |
+| BRK.B | 589.19 | MACD > Base Line (bullish) | 2026-12-22 | 3 |
+| JPM | 311.42 | MACD > Base Line (bullish) | 2026-12-22 | 3 |
+| XOM | 161.4 | MACD > Base Line (bullish) | 2026-12-22 | 3 |
+| CVX | 213.21 | MACD > Base Line (bullish) | 2026-12-22 | 3 |
+| COP | 137.63 | MACD > Base Line (bullish) | 2026-12-22 | 3 |
+| MSFT | 463.73 | MACD > Base Line (bullish) | 2026-12-21 | 4 |
+| TSLA | 385.83 | MACD > Base Line (bullish) | 2026-12-21 | 4 |
+| JEPI | 57.13 | MACD > Base Line (bullish) | 2026-12-21 | 4 |
+| VOO | 679.22 | MACD > Base Line (bullish) | 2026-12-18 | 5 |
+| SPY | 738.58 | MACD > Base Line (bullish) | 2026-12-18 | 5 |
+| AMZN | 274.04 | MACD > Base Line (bullish) | 2026-12-18 | 5 |
+| GOOGL | 290.16 | MACD > Base Line (bullish) | 2026-12-18 | 5 |
+| SPYG | 112.52 | MACD > Base Line (bullish) | 2026-12-17 | 6 |
+| NVDA | 141.85 | MACD > Base Line (bullish) | 2026-12-17 | 6 |
+| UNH | 355.21 | MACD > Base Line (bullish) | 2026-12-17 | 6 |
+| VCIT | 78.69 | MACD < Base Line (bearish) | 2026-12-17 | 6 |
+| ORCL | 117.71 | MACD > Base Line (bullish) | 2026-12-15 | 8 |
+| EQIX | 1077.65 | MACD > Base Line (bullish) | 2026-12-15 | 8 |
+| RGLD | 258.15 | MACD < Base Line (bearish) | 2026-12-15 | 8 |
+| AVGO | 404.12 | MACD > Base Line (bullish) | 2026-12-11 | 10 |
+| PG | 175.35 | MACD < Base Line (bearish) | 2026-12-09 | 12 |
+| GLD | 329.02 | MACD > Base Line (bullish) | 2026-12-03 | 16 |
+| SLV | 37.72 | MACD > Base Line (bullish) | 2026-12-02 | 17 |
+| HD | 331.55 | MACD < Base Line (bearish) | 2026-12-01 | 18 |
+| COPX | 60.69 | MACD > Base Line (bullish) | 2026-12-01 | 18 |
+| BTG | 4.88 | MACD > Base Line (bullish) | 2026-12-01 | 18 |
+| WMT | 124.33 | MACD < Base Line (bearish) | 2026-11-30 | 19 |
+| MU | 746.26 | MACD > Base Line (bullish) | 2026-11-30 | 19 |
+| META | 729.11 | MACD > Base Line (bullish) | 2026-11-27 | 20 |
+| NFLX | 64.6 | MACD > Base Line (bullish) | 2026-11-27 | 20 |
+| PLTR | 206.82 | MACD > Base Line (bullish) | 2026-11-25 | 21 |
+| COST | 1053.08 | MACD < Base Line (bearish) | 2026-11-23 | 23 |
+| LLY | 1346.24 | MACD < Base Line (bearish) | 2026-11-17 | 27 |
 
 ## VOO
 
